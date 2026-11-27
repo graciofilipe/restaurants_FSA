@@ -104,6 +104,17 @@ class TestOnePythonVersion(unittest.TestCase):
         self.assertEqual((int(image.group(1)), int(image.group(2))),
                          self._dockerfile_python())
 
+    def test_cloud_build_updates_fetch_weekly_job(self):
+        cb = (REPO / 'cloudbuild.yaml').read_text()
+        self.assertIn("id: 'update-fetch-weekly-job'", cb)
+        self.assertIn("'_WEEKLY_JOB_NAME'", cb.replace('_WEEKLY_JOB_NAME:', "'_WEEKLY_JOB_NAME':"))
+        self.assertIn("'--args=-m,app.cron.fetch_weekly'", cb)
+        self.assertGreaterEqual(
+            cb.count("--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:$COMMIT_SHA"),
+            2,
+            "Both the Cloud Run service and fetch-weekly Cloud Run Job must deploy $COMMIT_SHA.",
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

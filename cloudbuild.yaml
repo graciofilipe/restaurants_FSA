@@ -52,6 +52,23 @@ steps:
       - '--set-secrets=GOOGLE_MAPS_API_KEY=maps-key:latest'
       - '--quiet'
 
+  # Step 5: Keep the weekly FSA ingestion Cloud Run Job on the same image
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'update-fetch-weekly-job'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - '${_WEEKLY_JOB_NAME}'
+      - '--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:$COMMIT_SHA'
+      - '--region=${_REGION}'
+      - '--memory=1Gi'
+      - '--command=python'
+      - '--args=-m,app.cron.fetch_weekly'
+      - '--set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+      - '--quiet'
+
 images:
   - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:$COMMIT_SHA'
   - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:latest'
@@ -60,6 +77,7 @@ substitutions:
   _REGION: 'europe-west2'
   _AR_REPO: 'cloud-run-source-deploy'
   _SERVICE_NAME: 'restaurants-fsa'
+  _WEEKLY_JOB_NAME: 'fetch-weekly'
 
 options:
   logging: CLOUD_LOGGING_ONLY
